@@ -15,4 +15,9 @@ public class IndexController {
     public String custom() {
         return "custom";
     }
+
+    @GetMapping("/admin/**")
+    public String admin() {
+        return "admin";
+    }
 }

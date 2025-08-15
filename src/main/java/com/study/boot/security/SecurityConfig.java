@@ -1,5 +1,6 @@
 package com.study.boot.security;
 
+import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.Customizer;
@@ -10,29 +11,34 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.expression.DefaultHttpSecurityExpressionHandler;
 import org.springframework.security.web.access.expression.WebExpressionAuthorizationManager;
-import org.springframework.web.servlet.handler.HandlerMappingIntrospector;
 
 @EnableWebSecurity
 @Configuration
 public class SecurityConfig {
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http, HandlerMappingIntrospector introspector) throws Exception {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http, ApplicationContext applicationContext) throws Exception {
+        DefaultHttpSecurityExpressionHandler expressionHandler = new DefaultHttpSecurityExpressionHandler();
+        expressionHandler.setApplicationContext(applicationContext);
+
+        // 제공된 표현식을 평가하여 인가를 결정하는 authorizationManager 구현체
+        WebExpressionAuthorizationManager authorizationManager
+                // "@beanName.methodName(...)"
+                = new WebExpressionAuthorizationManager("@customWebSecurity.check(authentication, request)");
+        authorizationManager.setExpressionHandler(expressionHandler);
+
         http.authorizeHttpRequests(authorize -> authorize
-                        .requestMatchers("/user/{name}")
-                        .access(new WebExpressionAuthorizationManager("#name == authentication.name"))
-
-                        .requestMatchers("/admin/db")
-                        .access(new WebExpressionAuthorizationManager("hasRole('DB') or hasRole('ADMIN')"))
-
-                        .anyRequest()
-                        .authenticated()
+                        .requestMatchers("/custom/**")
+                        .access(authorizationManager)
+                        .anyRequest().authenticated()
                 )
                 .formLogin(Customizer.withDefaults());
 
         return http.build();
     }
+
 
     @Bean
     public UserDetailsService userDetailsService() {

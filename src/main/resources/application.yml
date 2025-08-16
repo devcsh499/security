@@ -1,3 +1,9 @@
 logging:
   level:
-    root: debug
+    root: trace
+    org:
+      springframework:
+        security: trace
+      apache.tomcat.util.net: error
+    javax.management: error
+    sun.rmi: error

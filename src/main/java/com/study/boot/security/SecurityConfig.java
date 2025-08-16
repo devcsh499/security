@@ -3,11 +3,10 @@ package com.study.boot.security;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.security.access.hierarchicalroles.RoleHierarchy;
-import org.springframework.security.access.hierarchicalroles.RoleHierarchyImpl;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.config.core.GrantedAuthorityDefaults;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -18,6 +17,8 @@ import org.springframework.security.web.SecurityFilterChain;
 @Configuration
 @Slf4j
 public class SecurityConfig {
+
+    private static final String AUTHORITY_PREFIX = "APP_ROLE_";
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
@@ -41,19 +42,26 @@ public class SecurityConfig {
     }
 
     @Bean
-    public RoleHierarchy roleHierarchy() {
-        return RoleHierarchyImpl.fromHierarchy(
-                "ROLE_ADMIN > ROLE_DB\n" +
-                        "ROLE_DB > ROLE_USER\n" +
-                        "ROLE_USER > ROLE_ANONYMOUS"
-        );
+    public GrantedAuthorityDefaults grantedAuthorityDefaults() {
+        return new GrantedAuthorityDefaults(AUTHORITY_PREFIX);
     }
 
     @Bean
     public UserDetailsService userDetailsService() {
-        UserDetails user = User.withUsername("user").password("{noop}1111").roles("USER").build();
-        UserDetails db = User.withUsername("db").password("{noop}1111").roles("DB").build();
-        UserDetails admin = User.withUsername("admin").password("{noop}1111").roles("ADMIN").build();
+        // 스프링에서 제공해주는 User를 사용하는 경우
+        // UserBuilder의 roles 메서드 내부에서는 prefix가 ROLE_ 로 하드코딩되어있어서 authorities 메서드를 사용해야함
+        UserDetails user = User.withUsername("user")
+                .password("{noop}1111")
+                .authorities(AUTHORITY_PREFIX + "USER")
+                .build();
+        UserDetails db = User.withUsername("db")
+                .password("{noop}1111")
+                .roles(AUTHORITY_PREFIX + "DB")
+                .build();
+        UserDetails admin = User.withUsername("admin")
+                .password("{noop}1111")
+                .roles(AUTHORITY_PREFIX + "ADMIN")
+                .build();
         return new InMemoryUserDetailsManager(user, db, admin);
     }
 

@@ -4,6 +4,8 @@ logging:
     org:
       springframework:
         security: trace
-      apache.tomcat.util.net: error
+      apache:
+        tomcat: error
+        catalina: error
     javax.management: error
     sun.rmi: error
